@@ -26,7 +26,7 @@ class Game:
          self.problem.doMove(move)
          if self.verbose:
             self.problem.showState()
-            print(f"Move {self.problem.ticks}:")
+            print(f"Move {self.problem.ticks()}:")
             print(self.problem.state)
          pCur = np.abs(pCur-1)
         
@@ -65,7 +65,7 @@ class PacMan:
       self.state = PacManState(pacman, ghost, pellets)
 
    def ticks(self):
-      return self.state.move
+      return self.state.moves
 
    def showState(self, ms=600, state=None):
 
@@ -86,7 +86,7 @@ class PacMan:
             if state.pellets[r, c]:
                cv2.circle(img, center((r, c)), 12, (255, 255, 255), -1)
       cv2.circle(img, center(state.pacman), 45, (0, 255, 255), -1)
-      cv2.circle(img, center(state.ghost), 45, (255, 255, 255), -1)
+      cv2.circle(img, center(state.ghost), 45, (0, 0, 255), -1)
       cv2.imshow('Pac-Man', img)
       cv2.waitKey(ms)
 
@@ -158,7 +158,7 @@ class PacMan:
                pelletsLeft = pelletsLeft + 1
                d = distance(state.pacman, (r, c))
                if d < nearest:
-                  nearets = d
+                  nearest = d
 
       score = pelletsLeft * (-10)
       score = score - nearest
