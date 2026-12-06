@@ -42,6 +42,9 @@ class Game:
 
 def distance(a, b):
    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+MAX_SIZE = 20
+MIN_SIZE = 3
 class PacManState:
 
    def __init__(self, pacman, ghost, pellets, turn=0, moves=0):
@@ -56,10 +59,11 @@ class PacManState:
 
 class PacMan:
 
-   def __init__(self):
-      squares = [(r, c) for r in range(3) for c in range(3)]
+   def __init__(self, size=3):
+      self.size = size
+      squares = [(r, c) for r in range(size) for c in range(size)]
       pacman, ghost = random.sample(squares, 2)
-      pellets = np.ones((3, 3), dtype=bool)
+      pellets = np.ones((size, size), dtype=bool)
       pellets[pacman] = False
       pellets[ghost] = False
       self.state = PacManState(pacman, ghost, pellets)
@@ -67,26 +71,29 @@ class PacMan:
    def ticks(self):
       return self.state.moves
 
-   def showState(self, ms=600, state=None):
+   def showState(self, ms=600, state=None, show=True):
 
       if state is None:
          state = self.state
-      
-      img = np.zeros((360, 360, 3))
-      
-      for i in range(1, 3):
-         cv2.line(img, (i * 120, 0), (i * 120, 360), (255, 255, 255), 2)
-         cv2.line(img, (0, i * 120), (360, i * 120), (255, 255, 255), 2)
+
+      cell = 360 // self.size
+      img = np.zeros((cell * self.size, cell * self.size, 3))
+
+      for i in range(1, self.size):
+         cv2.line(img, (i * cell, 0), (i * cell, cell * self.size), (255, 255, 255), 1 if cell < 40 else 2)
+         cv2.line(img, (0, i * cell), (cell * self.size, i * cell), (255, 255, 255), 1 if cell < 40 else 2)
 
       def center(square):
-         return (square[1] * 120 + 60, square[0] * 120 + 60)
+         return (square[1] * cell + cell // 2, square[0] * cell + cell // 2)
 
-      for r in range(3):
-         for c in range(3):
+      for r in range(self.size):
+         for c in range(self.size):
             if state.pellets[r, c]:
-               cv2.circle(img, center((r, c)), 12, (255, 255, 255), -1)
-      cv2.circle(img, center(state.pacman), 45, (0, 255, 255), -1)
-      cv2.circle(img, center(state.ghost), 45, (0, 0, 255), -1)
+               cv2.circle(img, center((r, c)), max(2, cell // 10), (255, 255, 255), -1)
+      cv2.circle(img, center(state.pacman), cell * 3 // 8, (0, 255, 255), -1)
+      cv2.circle(img, center(state.ghost), cell * 3 // 8, (0, 0, 255), -1)
+      if not show:
+         return img
       cv2.imshow('Pac-Man', img)
       cv2.waitKey(ms)
 
@@ -104,7 +111,7 @@ class PacMan:
       for move, (dr, dc) in self.MOVES.items():
          newRow = r + dr
          newCol = c + dc
-         if 0 <= newRow < 3 and 0 <= newCol < 3:
+         if 0 <= newRow < self.size and 0 <= newCol < self.size:
             legalMoves.append(move)
       return legalMoves
 
@@ -152,8 +159,8 @@ class PacMan:
 
       pelletsLeft = 0
       nearest = 100
-      for r in range(3):
-         for c in range(3):
+      for r in range(self.size):
+         for c in range(self.size):
             if state.pellets[r, c]:
                pelletsLeft = pelletsLeft + 1
                d = distance(state.pacman, (r, c))
