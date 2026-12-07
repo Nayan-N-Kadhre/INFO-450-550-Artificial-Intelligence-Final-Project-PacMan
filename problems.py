@@ -45,6 +45,9 @@ def distance(a, b):
 
 MAX_SIZE = 20
 MIN_SIZE = 3
+
+def maxObstacles(size):
+   return (size * size) // 4
 class PacManState:
 
    def __init__(self, pacman, ghost, pellets, turn=0, moves=0):
@@ -173,7 +176,45 @@ class PacMan:
       if distance(state.pacman, state.ghost) == 1:
          score = score - 500
 
-      return score 
+      return score
+
+   def randomObstacles(self, numObstacles):
+      numObstacles = min(numObstacles, maxObstacles(self.size))
+      
+      squares = []
+      
+      for r in range(self.size):
+         for c in range(self.size):
+            squares.append((r, c))
+      
+      while True:
+         obstacles = np.zeros((self.size, self.size), dtype=bool)
+         for square in random.sample(squares, numObstacles):
+            obstacles[square] = True
+         if self.isConnected(obstacles):
+            return obstacles
+
+   def isConnected(self, obstacles):
+      
+      free = []
+      
+      for r in range(self.size):
+         for c in range(self.size):
+            if not obstacles[r, c]:
+               free.append((r, c))
+      
+      seen = {free[0]}
+      stack = [free[0]]
+      
+      while stack:
+         r, c = stack.pop()
+         for dr, dc in self.MOVES.values():
+            neb_sqr = (r + dr, c + dc)
+            if (0 <= neb_sqr[0] < self.size) and (0 <= neb_sqr[1] < self.size) and (not obstacles[neb_sqr]) and (neb_sqr not in seen):
+               seen.add(neb_sqr)
+               stack.append(neb_sqr)
+      
+      return len(seen) == len(free)
    
 
 
