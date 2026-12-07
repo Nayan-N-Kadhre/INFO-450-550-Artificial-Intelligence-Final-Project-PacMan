@@ -113,4 +113,62 @@ class ApproxQAgent(TabularQAgent):
   def memory(self):
     return len(self.weights)
 
+class REINFORCEAgent:
+
+  def __init__(self, alpha=0.01, gamma=0.9):
+    self.alpha = alpha
+    self.gamma = gamma
+    self.training = False
+    self.theta = {} # policy weights
+    self.episode = [] # (problem, state, move, reward) for the current game
+
+  def __str__(self):
+    return "REINFORCE Agent"
+
+  def policy(self, problem, state):
+    moves = problem.getLegalMoves(state)
+    feats = [problem.getFeatures(state, m) for m in moves]
+    prefs = [dot(self.theta, f) for f in feats]
+    top = max(prefs)
+    exps = [math.exp(p - top) for p in prefs]
+    total = sum(exps)
+    probs = [e / total for e in exps]
+    return moves, feats, probs
+
+  def getMove(self, problem):
+    moves, feats, probs = self.policy(problem, problem.state)
+    if self.training:
+      return random.choices(moves, weights=probs)[0]
+    return pickBest(moves, probs)
+
+  def update(self, problem, state, move, reward, nextState):
+    self.episode.append((problem, state, move, reward))
+
+  def endEpisode(self):
+    returns = []
+    G = 0.0
+    for step in reversed(self.episode):
+      G = step[3] + self.gamma * G
+      returns.insert(0, G)
+
+    mean = sum(returns) / len(returns)
+    std = math.sqrt(sum((g - mean) ** 2 for g in returns) / len(returns))
+    if std == 0:
+      std = 1.0
+
+    for i in range(len(self.episode)):
+      problem, state, move, reward = self.episode[i]
+      G = (returns[i] - mean) / std
+      moves, feats, probs = self.policy(problem, state)
+      chosen = feats[moves.index(move)]
+      for f in chosen:
+        expected = 0.0
+        for j in range(len(moves)):
+          expected += probs[j] * feats[j][f]
+        self.theta[f] = self.theta.get(f, 0.0) + self.alpha * G * (chosen[f] - expected)
+    self.episode = []
+
+  def memory(self):
+    return len(self.theta)
+
   
