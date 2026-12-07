@@ -48,6 +48,9 @@ MIN_SIZE = 3
 
 def maxObstacles(size):
    return (size * size) // 4
+
+def trainingMoveLimit(size):
+ return 4 * size * size
 class PacManState:
 
    def __init__(self, pacman, ghost, pellets, turn=0, moves=0):
@@ -62,9 +65,10 @@ class PacManState:
 
 class PacMan:
 
-   def __init__(self, size=3, numObstacles=0, obstacles=None):
+   def __init__(self, size=3, numObstacles=0, obstacles=None, maxMoves = None):
       
       self.size = size
+      self.maxMoves = maxMoves
 
       if obstacles is None:
          obstacles = self.randomObstacles(numObstacles)
@@ -99,6 +103,8 @@ class PacMan:
 
       for r in range(self.size):
          for c in range(self.size):
+            if self.obstacles[r, c]:
+               cv2.rectangle(img, (c * cell, r * cell), ((c + 1) * cell, (r + 1) * cell), (255, 0, 0), -1)
             if state.pellets[r, c]:
                cv2.circle(img, center((r, c)), max(2, cell // 10), (255, 255, 255), -1)
       cv2.circle(img, center(state.pacman), cell * 3 // 8, (0, 255, 255), -1)
@@ -122,7 +128,7 @@ class PacMan:
       for move, (dr, dc) in self.MOVES.items():
          newRow = r + dr
          newCol = c + dc
-         if 0 <= newRow < self.size and 0 <= newCol < self.size:
+         if (0 <= newRow < self.size) and (0 <= newCol < self.size) and (not self.obstacles[newRow, newCol]):
             legalMoves.append(move)
       return legalMoves
 
@@ -150,6 +156,13 @@ class PacMan:
       return -1
 
    def isTerminal(self, state = None):
+
+      if state is None:
+         state = self.state
+
+      if self.maxMoves is not None and state.moves >= self.maxMoves:
+         return True
+
       return self.getWinner(state) != -1
    
 
@@ -223,7 +236,43 @@ class PacMan:
                stack.append(neb_sqr)
       
       return len(seen) == len(free)
-   
+
+   def nearestPellet(self, state):
+      rows, cols = np.nonzero(state.pellets)
+      if len(rows) == 0:
+         return 0
+      rowDistances = np.abs(rows - state.pacman[0])
+      colDistances = np.abs(cols - state.pacman[1])
+      distances = rowDistances + colDistances
+      closest = distances.min()
+      return int(closest)  
+
+   def getReward(self, state, nextState):
+      winner = self.getWinner(nextState)
+      
+      if winner == 0:
+         return 500
+      
+      if winner == 1:
+         return -500
+      
+      eaten = state.pellets.sum() - nextState.pellets.sum()
+      return 10 * eaten - 1
+
+   def stateKey(self, state):
+       return (state.pacman, state.ghost, state.pellets.tobytes())
+
+   def getFeatures(self, state, move):
+      
+      nextState = self.getSuccessor(move, state)
+      gap = distance(nextState.pacman, nextState.ghost)
+      
+      return {
+      'bias': 1.0,
+      'ghostNear': 1.0 if gap <= 1 else 0.0,
+      'eatsPellet': 1.0 if nextState.pellets.sum() < state.pellets.sum() else 0.0,
+      'nearestPellet': self.nearestPellet(nextState) / (2 * self.size),
+      }
 
 
    
