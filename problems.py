@@ -62,13 +62,21 @@ class PacManState:
 
 class PacMan:
 
-   def __init__(self, size=3):
+   def __init__(self, size=3, numObstacles=0, obstacles=None):
+      
       self.size = size
-      squares = [(r, c) for r in range(size) for c in range(size)]
-      pacman, ghost = random.sample(squares, 2)
+
+      if obstacles is None:
+         obstacles = self.randomObstacles(numObstacles)
+      self.obstacles = obstacles
+      
+      squares = [(r, c) for r in range(size) for c in range(size) if not obstacles[r, c]]
+
+      pacman, ghost = random.sample(squares, 2)      
       pellets = np.ones((size, size), dtype=bool)
       pellets[pacman] = False
       pellets[ghost] = False
+      pellets[obstacles] = False
       self.state = PacManState(pacman, ghost, pellets)
 
    def ticks(self):
