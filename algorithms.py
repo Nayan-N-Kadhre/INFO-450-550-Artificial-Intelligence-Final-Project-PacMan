@@ -171,4 +171,47 @@ class REINFORCEAgent:
   def memory(self):
     return len(self.theta)
 
-  
+def runEpisode(agent, ghost, problem, learn=False):
+  while not problem.isTerminal():
+    state = problem.state
+    move = agent.getMove(problem)
+    problem.doMove(move)
+    if not problem.isTerminal():
+      problem.doMove(ghost.getMove(problem))
+    if learn:
+      reward = problem.getReward(state, problem.state)
+      agent.update(problem, state, move, reward, problem.state)
+  if learn:
+    agent.endEpisode()
+  return problem.getWinner()
+
+def train(agent, makeProblem, ghost, episodes):
+  if not hasattr(agent, 'update'):
+    return
+  agent.training = True
+  for i in range(episodes):
+    runEpisode(agent, ghost, makeProblem(), learn=True)
+  agent.training = False
+
+def testAgent(agent, ghost, games):
+  wins = 0
+  losses = 0
+  draws = 0
+  eaten = 0
+  for game in games:
+    game = copy.deepcopy(game)
+    startPellets = game.state.pellets.sum()
+    outcome = runEpisode(agent, ghost, game)
+    eaten += (startPellets - game.state.pellets.sum()) / startPellets
+    if outcome == 0:
+      wins += 1
+    if outcome == 1:
+      losses += 1
+    if outcome == -1:
+      draws += 1
+  n = len(games)
+  winRate = wins / n
+  lossRate = losses / n
+  drawRate = draws / n
+  pelletsEaten = eaten / n
+  return winRate, lossRate, drawRate, pelletsEaten
